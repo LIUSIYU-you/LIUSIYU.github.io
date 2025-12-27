@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>桌面日历</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(102, 126, 234, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(240, 147, 251, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 40% 40%, rgba(118, 75, 162, 0.2) 0%, transparent 50%);
+            pointer-events: none;
+        }
+
+        .calendar-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            box-shadow: 
+                0 20px 60px rgba(0, 0, 0, 0.3),
+                0 0 0 1px rgba(255, 255, 255, 0.2) inset;
+            max-width: 1200px;
+            width: 100%;
+            overflow: hidden;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+        }
+
+        .calendar-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+        }
+
+        .calendar-container:hover {
+            transform: translateY(-8px) scale(1.01);
+            box-shadow: 
+                0 30px 80px rgba(0, 0, 0, 0.4),
+                0 0 0 1px rgba(255, 255, 255, 0.3) inset;
+        }
+
+        .cover-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            min-height: 800px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            color: white;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cover-screen::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+            animation: rotate 20s linear infinite;
+        }
+
+        @keyframes rotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .cover-image {
+            width: 500px;
+            height: 500px;
+            object-fit: contain;
+            border-radius: 20px;
+            margin-bottom: 30px;
+            box-shadow: 
+                0 20px 40px rgba(0, 0, 0, 0.4),
+                0 0 0 3px rgba(255, 255, 255, 0.2);
+            transition: all 0.4s ease;
+            position: relative;
+            z-index: 1;
+        }
+
+        .cover-image:hover {
+            transform: scale(1.05) rotate(2deg);
+            box-shadow: 
+                0 25px 50px rgba(0, 0, 0, 0.5),
+                0 0 0 3px rgba(255, 255, 255, 0.3);
+        }
+
+        .cover-title {
+            font-size: 3.5em;
+            margin-bottom: 20px;
+            text-shadow: 
+                2px 2px 4px rgba(0, 0, 0, 0.3),
+                0 0 20px rgba(255, 255, 255, 0.3);
+            font-weight: 700;
+            letter-spacing: 2px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .cover-subtitle {
+            font-size: 1.3em;
+            margin-bottom: 40px;
+            opacity: 0.9;
+            font-weight: 300;
+            letter-spacing: 1px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .open-calendar-btn {
+            background: rgba(255, 255, 255, 0.95);
+            color: #667eea;
+            border: none;
+            padding: 18px 45px;
+            font-size: 1.2em;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            font-weight: 600;
+            box-shadow: 
+                0 10px 25px rgba(0, 0, 0, 0.3),
+                0 0 0 1px rgba(255, 255, 255, 0.2) inset;
+            position: relative;
+            z-index: 1;
+            overflow: hidden;
+        }
+
+        .open-calendar-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            transition: left 0.5s;
+        }
+
+        .open-calendar-btn:hover {
+            transform: scale(1.05) translateY(-2px);
+            box-shadow: 
+                0 15px 35px rgba(0, 0, 0, 0.4),
+                0 0 0 1px rgba(255, 255, 255, 0.3) inset;
+        }
+
+        .open-calendar-btn:hover::before {
+            left: 100%;
+        }
+
+        .calendar-screen {
+            display: none;
+            padding: 30px;
+        }
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding: 25px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            border-radius: 20px;
+            color: white;
+            box-shadow: 
+                0 10px 30px rgba(102, 126, 234, 0.3),
+                0 0 0 1px rgba(255, 255, 255, 0.1) inset;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .calendar-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            animation: shimmer 3s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        .month-year {
+            font-size: 1.8em;
+            font-weight: 700;
+            line-height: 1.2;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+            position: relative;
+            z-index: 1;
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 12px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .nav-btn {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            font-size: 1em;
+            font-weight: 500;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nav-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateX(-100%);
+            transition: transform 0.3s ease;
+        }
+
+        .nav-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px) scale(1.05);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .nav-btn:hover::before {
+            transform: translateX(0);
+        }
+
+        .nav-btn:active {
+            transform: translateY(0) scale(0.98);
+        }
+
+        .calendar-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 20px;
+            align-items: start;
+        }
+
+        .month-image {
+            width: 100%;
+            height: auto;
+            border-radius: 20px;
+            box-shadow: 
+                0 15px 35px rgba(0, 0, 0, 0.2),
+                0 0 0 1px rgba(255, 255, 255, 0.1) inset;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .month-image:hover {
+            transform: scale(1.03) translateY(-5px);
+            box-shadow: 
+                0 20px 45px rgba(0, 0, 0, 0.3),
+                0 0 0 1px rgba(255, 255, 255, 0.2) inset;
+        }
+
+        .calendar-grid {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 
+                0 10px 30px rgba(0, 0, 0, 0.1),
+                0 0 0 1px rgba(255, 255, 255, 0.2) inset;
+        }
+
+        .weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .weekday {
+            text-align: center;
+            font-weight: 700;
+            color: #667eea;
+            padding: 12px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .days-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+        }
+
+        .day {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            font-weight: 500;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
+            border: 1px solid rgba(102, 126, 234, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .day::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .day:hover {
+            transform: scale(1.1) translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+            border-color: rgba(102, 126, 234, 0.3);
+        }
+
+        .day:hover::before {
+            opacity: 1;
+        }
+
+        .day:active {
+            transform: scale(0.95);
+        }
+
+        .day.today {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 700;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+            border: none;
+        }
+
+        .day.today::before {
+            opacity: 0;
+        }
+
+        .day.other-month {
+            opacity: 0.3;
+        }
+
+        .day span {
+            position: relative;
+            z-index: 1;
+        }
+
+        .back-to-cover {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            font-size: 1em;
+            font-weight: 500;
+            margin-top: 20px;
+            box-shadow: 0 4px 15px rgba(118, 75, 162, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .back-to-cover::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateX(-100%);
+            transition: transform 0.3s ease;
+        }
+
+        .back-to-cover:hover {
+            transform: translateY(-2px) scale(1.05);
+            box-shadow: 0 6px 20px rgba(118, 75, 162, 0.4);
+        }
+
+        .back-to-cover:hover::before {
+            transform: translateX(0);
+        }
+
+        .back-to-cover:active {
+            transform: translateY(0) scale(0.98);
+        }
+
+        .month-info {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+            padding: 18px;
+            border-radius: 15px;
+            margin-top: 20px;
+            text-align: center;
+            font-style: italic;
+            color: #555;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.1);
+            border: 1px solid rgba(102, 126, 234, 0.1);
+        }
+
+        .memo-section {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 
+                0 10px 30px rgba(0, 0, 0, 0.1),
+                0 0 0 1px rgba(255, 255, 255, 0.2) inset;
+            height: fit-content;
+        }
+
+        .memo-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid rgba(102, 126, 234, 0.2);
+        }
+
+        .memo-title {
+            font-size: 1.4em;
+            font-weight: 700;
+            color: #667eea;
+            text-shadow: 0 1px 2px rgba(102, 126, 234, 0.1);
+        }
+
+        .add-memo-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.3em;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .add-memo-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(0);
+            transition: transform 0.3s ease;
+            border-radius: 50%;
+        }
+
+        .add-memo-btn:hover {
+            transform: scale(1.1) rotate(90deg);
+            box-shadow: 0 6px 18px rgba(102, 126, 234, 0.4);
+        }
+
+        .add-memo-btn:hover::before {
+            transform: scale(1);
+        }
+
+        .add-memo-btn:active {
+            transform: scale(0.95);
+        }
+
+        .memo-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .memo-item {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            border-left: 4px solid #667eea;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .memo-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .memo-item:hover {
+            transform: translateX(8px);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.2);
+        }
+
+        .memo-item:hover::before {
+            opacity: 1;
+        }
+
+        .memo-date {
+            font-size: 0.9em;
+            color: #667eea;
+            font-weight: 600;
+            margin-bottom: 6px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .memo-content {
+            color: #333;
+            line-height: 1.5;
+            position: relative;
+            z-index: 1;
+        }
+
+        .memo-actions {
+            display: flex;
+            gap: 5px;
+            margin-top: 8px;
+        }
+
+        .memo-action-btn {
+            background: none;
+            border: none;
+            color: #667eea;
+            cursor: pointer;
+            font-size: 0.8em;
+            padding: 2px 8px;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+            position: relative;
+            z-index: 10;
+            pointer-events: auto;
+        }
+
+        .memo-action-btn:hover {
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        .memo-action-btn.delete {
+            color: #e53e3e;
+        }
+
+        .memo-action-btn.delete:hover {
+            background: rgba(229, 62, 62, 0.1);
+        }
+
+        .memo-action-btn.edit {
+            color: #38a169;
+        }
+
+        .memo-action-btn.edit:hover {
+            background: rgba(56, 161, 105, 0.1);
+        }
+
+        .memo-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-header {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #667eea;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .form-input, .form-textarea {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid rgba(102, 126, 234, 0.2);
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-input:focus, .form-textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+
+        .modal-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.3s ease;
+        }
+
+        .modal-btn.save {
+            background: #667eea;
+            color: white;
+        }
+
+        .modal-btn.save:hover {
+            background: #5a67d8;
+        }
+
+        .modal-btn.cancel {
+            background: #e2e8f0;
+            color: #333;
+        }
+
+        .modal-btn.cancel:hover {
+            background: #cbd5e0;
+        }
+
+        .month-special-text {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 15px;
+            margin-top: 15px;
+            text-align: center;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .month-special-text::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            animation: shimmer 3s infinite;
+        }
+
+        .month-quote {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            border-radius: 15px;
+            margin-top: 15px;
+            font-style: italic;
+            color: #555;
+            line-height: 1.6;
+            position: relative;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        .month-quote::before {
+            content: '"';
+            font-size: 3em;
+            color: rgba(102, 126, 234, 0.2);
+            position: absolute;
+            top: -10px;
+            left: 5px;
+        }
+
+        .month-quote-content {
+            margin-left: 20px;
+        }
+
+        @media (max-width: 1024px) {
+            .calendar-content {
+                grid-template-columns: 1fr 1fr;
+            }
+            
+            .memo-section {
+                grid-column: 1 / -1;
+            }
+            
+            .cover-image {
+                width: 400px;
+                height: 400px;
+            }
+            
+            .cover-screen {
+                min-height: 700px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .calendar-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .cover-title {
+                font-size: 2em;
+            }
+            
+            .month-year {
+                font-size: 1.5em;
+            }
+            
+            .memo-section {
+                grid-column: 1;
+            }
+            
+            .cover-image {
+                width: 300px;
+                height: 300px;
+            }
+            
+            .cover-screen {
+                min-height: 600px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="calendar-container">
+        <!-- 封面页 -->
+        <div class="cover-screen" id="coverScreen">
+            <img src="images/Cover.png" alt="日历封面" class="cover-image">
+            <h1 class="cover-title">翁法罗斯一年历</h1>
+            <p class="cover-subtitle">精美月度图片，记录美好时光</p>
+            <button class="open-calendar-btn" onclick="openCalendar()">打开日历</button>
+        </div>
+
+        <!-- 日历页 -->
+        <div class="calendar-screen" id="calendarScreen">
+            <div class="calendar-header">
+                <div class="month-year" id="monthYear">2025年1月</div>
+                <div class="nav-buttons">
+                    <button class="nav-btn" onclick="previousMonth()">上个月</button>
+                    <button class="nav-btn" onclick="currentMonth()">本月</button>
+                    <button class="nav-btn" onclick="nextMonth()">下个月</button>
+                </div>
+            </div>
+
+            <div class="calendar-content">
+                <div>
+                    <img id="monthImage" src="images/January.png" alt="月度图片" class="month-image">
+                    <div class="month-info" id="monthInfo">一月 - 新的开始，新的希望</div>
+                    <div class="month-special-text" id="monthSpecialText"></div>
+                    <div class="month-quote">
+                        <div class="month-quote-content" id="monthQuote"></div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="calendar-grid">
+                        <div class="weekdays">
+                            <div class="weekday">日</div>
+                            <div class="weekday">一</div>
+                            <div class="weekday">二</div>
+                            <div class="weekday">三</div>
+                            <div class="weekday">四</div>
+                            <div class="weekday">五</div>
+                            <div class="weekday">六</div>
+                        </div>
+                        <div class="days-grid" id="daysGrid">
+                            <!-- 日期将通过JavaScript动态生成 -->
+                        </div>
+                    </div>
+                    <button class="back-to-cover" onclick="backToCover()">返回封面</button>
+                </div>
+
+                <div>
+                    <div class="memo-section">
+                        <div class="memo-header">
+                            <div class="memo-title">备忘录</div>
+                            <button class="add-memo-btn" onclick="openMemoModal()">+</button>
+                        </div>
+                        <div class="memo-list" id="memoList">
+                            <!-- 备忘录项目将通过JavaScript动态生成 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 备忘录模态框 -->
+            <div class="memo-modal" id="memoModal">
+                <div class="modal-content">
+                    <div class="modal-header" id="modalHeader">添加备忘录</div>
+                    <div class="form-group">
+                        <label class="form-label">日期</label>
+                        <input type="date" class="form-input" id="memoDate">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">内容</label>
+                        <textarea class="form-textarea" id="memoContent" placeholder="请输入备忘录内容..."></textarea>
+                    </div>
+                    <div class="modal-buttons">
+                        <button class="modal-btn cancel" onclick="closeMemoModal()">取消</button>
+                        <button class="modal-btn delete" id="deleteMemoBtn" onclick="deleteCurrentMemo()" style="display: none;">删除</button>
+                        <button class="modal-btn save" onclick="saveMemo()">保存</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 月份配置
+        const months = [
+            { 
+                name: '一月', 
+                englishName: 'January', 
+                imageName: '门关月',
+                image: 'images/January.png', 
+                info: '一月 - 新的开始，新的希望', 
+                specialText: '[新年快乐] [元旦假期] [新年计划]',
+                quote: '不论晴天还是雨天，进入梦乡以前，记得和自己说一声：『明天见』！',
+                colors: {
+                    primary: '#E65C3D',
+                    secondary: '#9B59B6',
+                    background: '#5A1820'
+                }
+            },
+            { 
+                name: '二月', 
+                englishName: 'February', 
+                imageName: '平衡月',
+                image: 'images/February.png', 
+                info: '二月 - 春意盎然，万物复苏', 
+                specialText: '[春节] [情人节] [元宵节]',
+                quote: '无我，即无世界。去思，去见，去征服。',
+                colors: {
+                    primary: '#0A1F44',
+                    secondary: '#5CE1FF',
+                    background: '#C9A86A'
+                }
+            },
+            { 
+                name: '三月', 
+                englishName: 'March', 
+                imageName: 'Mar',
+                image: 'images/March.png', 
+                info: '三月 - 春暖花开，生机勃勃', 
+                specialText: '[妇女节] [植树节] [春分]',
+                quote: '如果岁月是个无穷的轮回——那就忘掉不断重复的苦涩，单独记住每个快乐的瞬间吧！',
+                colors: {
+                    primary: '#4B2E5A',
+                    secondary: '#C9A8D6',
+                    background: '#D01F2A'
+                }
+            },
+            { 
+                name: '四月', 
+                englishName: 'April', 
+                imageName: '耕耘月',
+                image: 'images/April.png', 
+                info: '四月 - 清明时节，春意正浓', 
+                specialText: '[清明节] [愚人节] [谷雨]',
+                quote: '笔终会折断，墨终会耗尽，生命终会逝去，但思想将在史诗中永垂不朽。',
+                colors: {
+                    primary: '#1A2018',
+                    secondary: '#FFD700',
+                    background: '#4B3E2E'
+                }
+            },
+            { 
+                name: '五月', 
+                englishName: 'May', 
+                imageName: '欢喜月',
+                image: 'images/May.png', 
+                info: '五月 - 劳动光荣，青春飞扬', 
+                specialText: '[劳动节] [母亲节] [立夏]',
+                quote: '世事如沧海，潮起潮落，一切终会在浪中消逝。所以，请在生命的每一刻都纵情高歌吧。',
+                colors: {
+                    primary: '#1A0F3C',
+                    secondary: '#6A4CFF',
+                    background: '#FFD700'
+                }
+            },
+            { 
+                name: '六月', 
+                englishName: 'June', 
+                imageName: '长昼月',
+                image: 'images/June.png', 
+                info: '六月 - 端午佳节，夏日初临', 
+                specialText: '[儿童节] [端午节] [父亲节]',
+                quote: '多望望天，多笑一笑；好多缠人的病痛，最怕乐观这剂良药！',
+                colors: {
+                    primary: '#5E1A38',
+                    secondary: '#FF69B4',
+                    background: '#D4AF37'
+                }
+            },
+            { 
+                name: '七月', 
+                englishName: 'July', 
+                imageName: '自由月',
+                image: 'images/July.png', 
+                info: '七月 - 盛夏时光，热情似火', 
+                specialText: '[建党节] [小暑] [大暑]',
+                quote: '每个人的心中都住着一个英雄。拥抱它，然后去追逐太阳吧。',
+                colors: {
+                    primary: '#FF6B35',
+                    secondary: '#FFD93D',
+                    background: '#4A90E2'
+                }
+            },
+            { 
+                name: '八月', 
+                englishName: 'August', 
+                imageName: '收获月',
+                image: 'images/August.png', 
+                info: '八月 - 夏末秋初，收获在即', 
+                specialText: '[建军节] [七夕节] [处暑]',
+                quote: '『真理是溶解世界万物的溶剂，因而绝无法在客观上存在』——对此，本人心中已有绝妙的证明。',
+                colors: {
+                    primary: '#2C3E50',
+                    secondary: '#E74C3C',
+                    background: '#F39C12'
+                }
+            },
+            { 
+                name: '九月', 
+                englishName: 'September', 
+                imageName: '拾线月',
+                image: 'images/September.png', 
+                info: '九月 - 金秋时节，硕果累累', 
+                specialText: '[教师节] [中秋节] [秋分]',
+                quote: '信任与无私，是世上最美丽的两件华服：一件赠予他人，一件装扮自己。',
+                colors: {
+                    primary: '#8B4513',
+                    secondary: '#FFD700',
+                    background: '#FF8C00'
+                }
+            },
+            { 
+                name: '十月', 
+                englishName: 'October', 
+                imageName: '纷争月',
+                image: 'images/October.png', 
+                info: '十月 - 国庆佳节，秋高气爽', 
+                specialText: '[国庆节] [重阳节] [寒露]',
+                quote: '去杀死玩耍，游戏便会诞生。\n去杀死纷争，荣光必然降临。',
+                colors: {
+                    primary: '#DC143C',
+                    secondary: '#FF6347',
+                    background: '#8B0000'
+                }
+            },
+            { 
+                name: '十一月', 
+                englishName: 'November', 
+                imageName: '哀悼月',
+                image: 'images/November.png', 
+                info: '十一月 - 深秋时节，感恩有你', 
+                specialText: '[感恩节] [立冬] [小雪]',
+                quote: '若心灵仍有余裕，请稍许分出些温柔，轻抚身边美好的一切吧。',
+                colors: {
+                    primary: '#708090',
+                    secondary: '#A0522D',
+                    background: '#8B7355'
+                }
+            },
+            { 
+                name: '十二月', 
+                englishName: 'December', 
+                imageName: '机缘月',
+                image: 'images/December.png', 
+                info: '十二月 - 岁末年终，喜迎新年', 
+                specialText: '[圣诞节] [冬至] [元旦准备]',
+                quote: '别怕摔，跑起来！命运就是只迟缓的若虫，它压根抓不住你！',
+                colors: {
+                    primary: '#0F4C81',
+                    secondary: '#4682B4',
+                    background: '#B0E0E6'
+                }
+            }
+        ];
+
+        let currentMonthIndex = 0; // 从1月开始
+        const currentYear = 2025;
+        let memos = JSON.parse(localStorage.getItem('calendarMemos')) || [];
+let currentEditingMemoId = null;
+let justAddedMemo = false;
+
+        // 打开日历
+        function openCalendar() {
+            document.getElementById('coverScreen').style.display = 'none';
+            document.getElementById('calendarScreen').style.display = 'block';
+            updateCalendar();
+        }
+
+        // 返回封面
+        function backToCover() {
+            document.getElementById('coverScreen').style.display = 'flex';
+            document.getElementById('calendarScreen').style.display = 'none';
+        }
+
+        // 上个月
+        function previousMonth() {
+            currentMonthIndex = (currentMonthIndex - 1 + 12) % 12;
+            updateCalendar();
+        }
+
+        // 下个月
+        function nextMonth() {
+            currentMonthIndex = (currentMonthIndex + 1) % 12;
+            updateCalendar();
+        }
+
+        // 当前月份
+        function currentMonth() {
+            const today = new Date();
+            currentMonthIndex = today.getMonth();
+            updateCalendar();
+        }
+
+        // 更新日历显示
+        function updateCalendar() {
+            const month = months[currentMonthIndex];
+            
+            // 更新标题，添加图片月份名称
+            document.getElementById('monthYear').textContent = `${currentYear}年${month.name}（${month.imageName}）`;
+            
+            // 更新图片
+            document.getElementById('monthImage').src = month.image;
+            
+            // 更新月度信息
+            document.getElementById('monthInfo').textContent = month.info;
+            
+            // 更新特殊文本
+            document.getElementById('monthSpecialText').textContent = month.specialText;
+            
+            // 更新引言（处理多行文本）
+            const quoteElement = document.getElementById('monthQuote');
+            quoteElement.innerHTML = month.quote.replace(/\n/g, '<br>');
+            
+            // 更新日历头部背景色
+            const calendarHeader = document.querySelector('.calendar-header');
+            calendarHeader.style.background = `linear-gradient(135deg, ${month.colors.primary} 0%, ${month.colors.secondary} 50%, ${month.colors.background} 100%)`;
+            
+            // 更新导航按钮颜色
+            const navButtons = document.querySelectorAll('.nav-btn');
+            navButtons.forEach(btn => {
+                btn.style.background = `rgba(255, 255, 255, 0.2)`;
+                btn.style.border = `1px solid rgba(255, 255, 255, 0.2)`;
+            });
+            
+            // 更新星期标题颜色
+            const weekdays = document.querySelectorAll('.weekday');
+            weekdays.forEach(day => {
+                day.style.color = month.colors.primary;
+                day.style.background = `linear-gradient(135deg, ${month.colors.primary}10 0%, ${month.colors.secondary}10 100%)`;
+                day.style.boxShadow = `0 2px 8px ${month.colors.primary}20`;
+            });
+            
+            // 更新特殊文本背景色
+            const specialText = document.getElementById('monthSpecialText');
+            specialText.style.background = `linear-gradient(135deg, ${month.colors.primary} 0%, ${month.colors.secondary} 50%, ${month.colors.background} 100%)`;
+            
+            // 更新引言边框色
+            const monthQuote = document.querySelector('.month-quote');
+            monthQuote.style.borderLeft = `4px solid ${month.colors.primary}`;
+            
+            // 生成日历网格
+            generateCalendarGrid(currentMonthIndex, currentYear);
+            
+            // 更新备忘录列表
+            updateMemoList();
+        }
+
+        // 生成日历网格
+        function generateCalendarGrid(monthIndex, year) {
+            const firstDay = new Date(year, monthIndex, 1).getDay();
+            const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+            const daysInPrevMonth = new Date(year, monthIndex, 0).getDate();
+            
+            const today = new Date();
+            const isCurrentMonth = today.getMonth() === monthIndex && today.getFullYear() === year;
+            const todayDate = today.getDate();
+            
+            const month = months[monthIndex];
+            
+            let html = '';
+            
+            // 上个月的日期
+            for (let i = firstDay - 1; i >= 0; i--) {
+                html += `<div class="day other-month">${daysInPrevMonth - i}</div>`;
+            }
+            
+            // 当前月的日期
+            for (let day = 1; day <= daysInMonth; day++) {
+                const isToday = isCurrentMonth && day === todayDate;
+                html += `<div class="day ${isToday ? 'today' : ''}" onclick="selectDate(${day}, ${monthIndex}, ${year})">${day}</div>`;
+            }
+            
+            // 下个月的日期
+            const totalCells = firstDay + daysInMonth;
+            const nextMonthDays = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
+            for (let day = 1; day <= nextMonthDays; day++) {
+                html += `<div class="day other-month">${day}</div>`;
+            }
+            
+            document.getElementById('daysGrid').innerHTML = html;
+            
+            // 更新今日日期的背景色
+            if (isCurrentMonth) {
+                const todayElement = document.querySelector('.day.today');
+                if (todayElement) {
+                    todayElement.style.background = `linear-gradient(135deg, ${month.colors.primary} 0%, ${month.colors.secondary} 100%)`;
+                }
+            }
+        }
+
+        // 选择日期
+        function selectDate(day, monthIndex, year) {
+            const month = months[monthIndex];
+            alert(`您选择了：${year}年${month.name}${day}日`);
+        }
+
+        // 打开备忘录模态框
+        function openMemoModal() {
+            currentEditingMemoId = null;
+            document.getElementById('modalHeader').textContent = '添加备忘录';
+            document.getElementById('memoModal').style.display = 'flex';
+            document.getElementById('deleteMemoBtn').style.display = 'none';
+            // 设置默认日期为当前月份的第一天
+            const defaultDate = `${currentYear}-${String(currentMonthIndex + 1).padStart(2, '0')}-01`;
+            document.getElementById('memoDate').value = defaultDate;
+            document.getElementById('memoContent').value = '';
+        }
+
+        // 关闭备忘录模态框
+        function closeMemoModal() {
+            document.getElementById('memoModal').style.display = 'none';
+            document.getElementById('memoDate').value = '';
+            document.getElementById('memoContent').value = '';
+            currentEditingMemoId = null;
+        }
+
+        // 保存备忘录
+        function saveMemo() {
+            const date = document.getElementById('memoDate').value;
+            const content = document.getElementById('memoContent').value.trim();
+            
+            if (!date || !content) {
+                alert('请填写日期和内容！');
+                return;
+            }
+            
+            if (currentEditingMemoId) {
+                // 编辑模式：更新现有备忘录
+                const memoIndex = memos.findIndex(m => m.id === currentEditingMemoId);
+                if (memoIndex !== -1) {
+                    memos[memoIndex] = {
+                        id: currentEditingMemoId,
+                        date: date,
+                        content: content
+                    };
+                }
+            } else {
+                // 添加模式：创建新备忘录
+                const memo = {
+                    id: Date.now(),
+                    date: date,
+                    content: content
+                };
+                memos.push(memo);
+            }
+            
+            localStorage.setItem('calendarMemos', JSON.stringify(memos));
+            
+            closeMemoModal();
+            updateMemoList();
+            justAddedMemo = true;
+            
+            // 确保事件绑定正确
+            setTimeout(() => {
+                setupMemoEventListeners();
+            }, 50);
+        }
+
+        // 更新备忘录列表
+        function updateMemoList() {
+            const memoList = document.getElementById('memoList');
+            const currentMonth = currentMonthIndex + 1;
+            
+            // 筛选当前月份的备忘录
+            const currentMonthMemos = memos.filter(memo => {
+                const memoMonth = new Date(memo.date).getMonth() + 1;
+                return memoMonth === currentMonth;
+            }).sort((a, b) => new Date(a.date) - new Date(b.date));
+            
+            if (currentMonthMemos.length === 0) {
+                memoList.innerHTML = '<div style="text-align: center; color: #999; padding: 20px;">暂无备忘录</div>';
+                return;
+            }
+            
+            let html = '';
+            currentMonthMemos.forEach(memo => {
+                const date = new Date(memo.date);
+                const dateStr = `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`;
+                
+                html += `
+                    <div class="memo-item" data-memo-id="${memo.id}">
+                        <div class="memo-date">${dateStr}</div>
+                        <div class="memo-content">${memo.content}</div>
+                        <div class="memo-actions">
+                            <button class="memo-action-btn edit" data-action="edit">编辑</button>
+                            <button class="memo-action-btn delete" data-action="delete">删除</button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            memoList.innerHTML = html;
+            
+            // 立即设置事件监听器
+            setupMemoEventListeners();
+            
+            // 额外确保事件绑定成功
+            const buttons = memoList.querySelectorAll('.memo-action-btn');
+            buttons.forEach(button => {
+                const action = button.getAttribute('data-action');
+                const memoItem = button.closest('.memo-item');
+                const memoId = parseInt(memoItem.getAttribute('data-memo-id'));
+                
+                // 直接为每个按钮添加点击事件
+                button.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    console.log('Direct button click:', action, memoId); // 调试信息
+                    
+                    if (action === 'edit') {
+                        editMemo(memoId);
+                    } else if (action === 'delete') {
+                        deleteMemo(memoId);
+                    }
+                });
+            });
+        }
+
+        // 编辑备忘录
+        function editMemo(id) {
+            console.log('Edit memo called with ID:', id); // 调试信息
+            console.log('Current memos:', memos); // 调试信息
+            const memo = memos.find(m => m.id === id);
+            if (memo) {
+                console.log('Found memo:', memo); // 调试信息
+                currentEditingMemoId = id;
+                document.getElementById('modalHeader').textContent = '编辑备忘录';
+                document.getElementById('memoDate').value = memo.date;
+                document.getElementById('memoContent').value = memo.content;
+                document.getElementById('deleteMemoBtn').style.display = 'inline-block';
+                document.getElementById('memoModal').style.display = 'flex';
+            } else {
+                console.log('Memo not found with ID:', id); // 调试信息
+            }
+        }
+
+        // 删除备忘录
+        function deleteMemo(id) {
+            console.log('Delete memo called with ID:', id); // 调试信息
+            if (confirm('确定要删除这条备忘录吗？')) {
+                memos = memos.filter(memo => memo.id !== id);
+                localStorage.setItem('calendarMemos', JSON.stringify(memos));
+                updateMemoList();
+            }
+        }
+
+        // 删除当前编辑的备忘录
+        function deleteCurrentMemo() {
+            if (currentEditingMemoId && confirm('确定要删除这条备忘录吗？')) {
+                memos = memos.filter(memo => memo.id !== currentEditingMemoId);
+                localStorage.setItem('calendarMemos', JSON.stringify(memos));
+                closeMemoModal();
+                updateMemoList();
+            }
+        }
+
+        // 选择日期
+        function selectDate(day, monthIndex, year) {
+            const month = months[monthIndex];
+            const dateStr = `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            
+            // 如果刚刚添加了备忘录，重置标志并直接返回
+            if (justAddedMemo) {
+                justAddedMemo = false;
+                return;
+            }
+            
+            // 查找该日期的备忘录
+            const dayMemos = memos.filter(memo => memo.date === dateStr);
+            
+            if (dayMemos.length > 0) {
+                let memoText = dayMemos.map(memo => memo.content).join('\n');
+                alert(`${year}年${month.name}${day}日\n\n备忘录：\n${memoText}`);
+            } else {
+                // 如果没有备忘录，询问是否添加
+                if (confirm(`${year}年${month.name}${day}日\n\n该日期暂无备忘录，是否添加？`)) {
+                    currentEditingMemoId = null;
+                    document.getElementById('modalHeader').textContent = '添加备忘录';
+                    document.getElementById('memoModal').style.display = 'flex';
+                    document.getElementById('deleteMemoBtn').style.display = 'none';
+                    document.getElementById('memoDate').value = dateStr;
+                    document.getElementById('memoContent').value = '';
+                    document.getElementById('memoContent').focus();
+                }
+            }
+        }
+
+        // 点击模态框外部关闭
+        window.onclick = function(event) {
+            const modal = document.getElementById('memoModal');
+            if (event.target === modal) {
+                closeMemoModal();
+            }
+        }
+
+        // 页面加载时初始化
+        window.onload = function() {
+            currentMonth(); // 默认显示当前月份
+            setupMemoEventListeners();
+        };
+
+        // 设置备忘录事件监听器
+        function setupMemoEventListeners() {
+            const memoList = document.getElementById('memoList');
+            if (memoList) {
+                // 移除之前的事件监听器（如果存在）
+                memoList.removeEventListener('click', handleMemoAction);
+                // 添加新的事件监听器
+                memoList.addEventListener('click', handleMemoAction);
+            }
+        }
+
+        // 处理备忘录操作的函数
+        function handleMemoAction(e) {
+            const target = e.target;
+            console.log('Click event on:', target); // 调试信息
+            
+            if (target.classList.contains('memo-action-btn')) {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                const action = target.getAttribute('data-action');
+                const memoItem = target.closest('.memo-item');
+                
+                if (memoItem) {
+                    const memoId = parseInt(memoItem.getAttribute('data-memo-id'));
+                    console.log('Button clicked:', action, memoId); // 调试信息
+                    
+                    if (action === 'edit') {
+                        editMemo(memoId);
+                    } else if (action === 'delete') {
+                        deleteMemo(memoId);
+                    }
+                } else {
+                    console.log('Could not find memo-item parent'); // 调试信息
+                }
+            }
+        }
+    </script>
+</body>
+</html>
